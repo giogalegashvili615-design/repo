@@ -21,6 +21,7 @@ services:
       - ./bereal/dist:/srv/bereal:ro
       - ./dialer26/dist:/srv/dialer:ro
       - ./unipay/dist:/srv/unipay:ro
+      - ./tidebreaker/dist:/srv/tidebreaker:ro
     depends_on:
       payments:
         condition: service_started

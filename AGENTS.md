@@ -329,6 +329,28 @@ Notes learned the hard way:
   targetSdk 34, launchable `MainActivity`, adaptive icon `res/BW.xml`) and `assets/index.html` is packaged.
   Runtime behaviour is not exercised — there is no emulator here.
 
+## Tidebreaker (Android WebView 3D boat game)
+
+- Source: `tidebreaker/` (from `Tidebreaker-Android.zip`): Kotlin `MainActivity` (plain `Activity`) is a
+  fullscreen immersive WebView over `https://appassets.androidplatform.net/assets/index.html` via
+  `WebViewAssetLoader`, landscape-locked (`sensorLandscape`), keeps the screen on, exposes a `quit()` JS bridge
+  (`window.Android.quit()`), and forwards Back / pause to the page (`window.tbBack`, `window.tbPause`).
+  Package `com.tidebreaker.game`, label `Tidebreaker`, minSdk 26, compileSdk/targetSdk **34**.
+- The page (`assets/index.html`, 124 KB) loads three.js r128 from `three.min.js` and only falls back to the
+  cdnjs URL when that is missing — the zip ships without it, so `assets/three.min.js` (603 KB, the same file as
+  Chicken Run's) is committed here and the game plays offline. No code change was needed for that.
+- Build: AGP **8.5.2**, Kotlin 1.9.24, project wrapper pins Gradle **8.7** → `/tmp/mabuild/gradle-8.7`, SDK
+  platform 34 / build-tools 34 in `eclipse-temurin:17-jdk-jammy`, with the
+  `-Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"` heap flag. No signing config: `assembleRelease` →
+  `app-release-unsigned.apk`, then `zipalign` + `apksigner sign` with `/tmp/mabuild/debug.keystore`.
+- Icon is the zip's own adaptive icon (`@color/ic_bg` #0A1A26 + `ic_launcher_foreground.xml`: cyan wave, orange
+  hull, pale foam line); minSdk 26 needs no PNG fallback.
+- Deliverable: `tidebreaker/dist/tidebreaker.apk` (1.8 MB, debug-key signed), served at `/tidebreaker.apk`
+  (nginx `alias` → `/srv/tidebreaker`, bind-mounted from `tidebreaker/dist`) as the first card on `/builds.html`.
+- Verified: `apksigner verify` (CN=Android Debug), `aapt dump badging` (package, label `Tidebreaker`, minSdk 26,
+  targetSdk 34, launchable `MainActivity`, adaptive icon `res/BW.xml`) and `assets/index.html` (123,781 B) plus
+  `assets/three.min.js` (603,445 B) are packaged. Gameplay is not exercised — there is no emulator here.
+
 ## Verifying the preview
 
 `curl -sS http://localhost:3000/` must return the download page and
