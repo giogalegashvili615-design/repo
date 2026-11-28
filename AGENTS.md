@@ -351,6 +351,25 @@ Notes learned the hard way:
   targetSdk 34, launchable `MainActivity`, adaptive icon `res/BW.xml`) and `assets/index.html` (123,781 B) plus
   `assets/three.min.js` (603,445 B) are packaged. Gameplay is not exercised — there is no emulator here.
 
+## Ton (Android WebView AI chat shell)
+
+- Source: `ton/` (from `TonAndroid.zip`): Kotlin `MainActivity` (`ComponentActivity`) hosts the single-file
+  `app/src/main/assets/ton.html` (70 KB AI chat UI) through `WebViewAssetLoader` at
+  `https://appassets.androidplatform.net/assets/ton.html` (secure context for IndexedDB/caches), opens external
+  links in the browser, implements a file chooser for the attach button, and exposes a native speech-to-text
+  bridge (`AndroidBridge.hasSpeech/listen/stop` → `window.__speech`/`__speechEnd`) because WebView has no Web
+  Speech API. Package `com.ton.app`, label `Ton`, minSdk 26, compileSdk/targetSdk **35**.
+- Build: AGP **8.7.3** + Kotlin **2.0.21** → Gradle **8.9** from `/tmp/mabuild`, and the SDK needs
+  **platform 35** (`sdkmanager "platforms;android-35"`; only 34 was installed before). build-tools 35.0.0 for
+  `zipalign`/`apksigner`, `eclipse-temurin:17-jdk-jammy`, `-Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"`.
+  No signing config: `assembleRelease` → `app-release-unsigned.apk`, then sign with `/tmp/mabuild/debug.keystore`.
+- Icon is the zip's own adaptive icon (black background + white ring/plus vector); minSdk 26 needs no PNG fallback.
+- Deliverable: `ton/dist/ton.apk` (1.9 MB, debug-key signed), served at `/ton.apk` (nginx `alias` → `/srv/ton`,
+  bind-mounted from `ton/dist`) as the first card on `/builds.html`.
+- Verified: `apksigner verify` (CN=Android Debug), `aapt dump badging` (package `com.ton.app`, label `Ton`,
+  minSdk 26, targetSdk 35, launchable `MainActivity`, adaptive icon `res/BW.xml`, `RECORD_AUDIO` permission) and
+  `assets/ton.html` is packaged. Runtime behaviour (speech, chat) is not exercised — there is no emulator here.
+
 ## Verifying the preview
 
 `curl -sS http://localhost:3000/` must return the download page and

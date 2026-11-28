@@ -1,0 +1,1 @@
+-keepclassmembers class com.ton.app.MainActivity$Bridge { @android.webkit.JavascriptInterface <methods>; }
