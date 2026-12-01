@@ -23,6 +23,7 @@ services:
       - ./unipay/dist:/srv/unipay:ro
       - ./tidebreaker/dist:/srv/tidebreaker:ro
       - ./ton/dist:/srv/ton:ro
+      - ./ai_app_blocker/dist:/srv/aiblocker:ro
     depends_on:
       payments:
         condition: service_started

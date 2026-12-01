@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AI App Blocker</string>
+    <string name="svc_desc">Detects which app is opened so blocked apps can be covered by the block screen. No screen content is read or stored.</string>
+</resources>

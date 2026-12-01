@@ -370,6 +370,29 @@ Notes learned the hard way:
   minSdk 26, targetSdk 35, launchable `MainActivity`, adaptive icon `res/BW.xml`, `RECORD_AUDIO` permission) and
   `assets/ton.html` is packaged. Runtime behaviour (speech, chat) is not exercised — there is no emulator here.
 
+## AI App Blocker (native Android, Kotlin + Jetpack Compose)
+
+- Source: `ai_app_blocker/` (from `AIAppBlocker-android.zip`): `MainActivity` (Compose app picker, block-time
+  schedule, focus mode), `BlockerService` (AccessibilityService on `typeWindowStateChanged`), `BlockActivity`
+  (full-screen block screen), `Store` (SharedPreferences rules). Package `com.aiblocker`, label
+  `AI App Blocker`, minSdk 26, compileSdk/targetSdk **35**.
+- **Icon fix**: the zip pointed `android:icon` at `@android:drawable/sym_def_app_icon`, which no longer resolves
+  (aapt: "attribute value reference does not exist") and left the app icon-less. Committed here: adaptive icon
+  `mipmap-anydpi-v26/ic_launcher{,_round}.xml` over `drawable/ic_launcher_background.xml` (blue→violet gradient
+  #2F7BFF→#6A5CFF, the app's own `AC`/`AC2` colours) and `drawable/ic_launcher_foreground.xml` (white shield with
+  a blue check, inside the 72dp safe zone), plus `monochrome` for themed icons. minSdk 26 needs no PNG fallback.
+- Build: AGP **8.6.1** + Kotlin/Compose plugin **2.0.20** → Gradle **8.9** from `/tmp/mabuild`, SDK platform 35 /
+  build-tools 35.0.0 in `eclipse-temurin:17-jdk-jammy`, with the
+  `-Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g"` heap flag. No signing config: `assembleRelease` →
+  `app-release-unsigned.apk`, then `zipalign` + `apksigner sign` with `/tmp/mabuild/debug.keystore`.
+- Deliverable: `ai_app_blocker/dist/ai_app_blocker.apk` (6.3 MB, debug-key signed — Compose, not minified), served
+  at `/ai_app_blocker.apk` (nginx `alias` → `/srv/aiblocker`, bind-mounted from `ai_app_blocker/dist`) as the first
+  card on `/builds.html`.
+- Verified: `apksigner verify` (CN=Android Debug) and `aapt dump badging` (package, label, minSdk 26, targetSdk 35,
+  launchable `MainActivity`, `application-icon` now resolving to the packaged adaptive icon). Runtime behaviour
+  (the accessibility service actually blocking an app) is not exercised — there is no emulator here, and it needs
+  the user to enable the service in system settings on their device.
+
 ## Verifying the preview
 
 `curl -sS http://localhost:3000/` must return the download page and
