@@ -1,0 +1,49 @@
+name: base44-iosify
+
+services:
+  # One-shot Android build: compiles the LSPosed module and drops the APK into
+  # iosify-lsposed/apk/ where the web service serves it for download.
+  builder:
+    image: mingc/android-build-box:latest
+    working_dir: /src
+    environment:
+      - ANDROID_HOME=/opt/android-sdk
+      - GRADLE_USER_HOME=/gradle-home
+    volumes:
+      - ./iosify-lsposed:/src
+      - gradle-home:/gradle-home
+      - gradle-dist:/opt/gradle-dist
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -x /opt/gradle-dist/bin/gradle ]; then
+          echo "Installing Gradle 8.9 into /opt/gradle-dist ..."
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          rm -rf /tmp/gradle-unpack && mkdir -p /tmp/gradle-unpack
+          unzip -q /tmp/gradle.zip -d /tmp/gradle-unpack
+          cp -a /tmp/gradle-unpack/gradle-8.9/. /opt/gradle-dist/
+        fi
+        cd /src
+        /opt/gradle-dist/bin/gradle --no-daemon assembleDebug
+        cp app/build/outputs/apk/debug/app-debug.apk apk/iosify-launcher-0.1-debug.apk
+        ls -l apk/
+
+  # Static download page for the built APK (the project has no app UI of its own).
+  web:
+    image: nginx:alpine
+    restart: on-failure
+    ports:
+      - "3000:80"
+    volumes:
+      - ./iosify-lsposed/apk:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  gradle-home:
+  gradle-dist:
