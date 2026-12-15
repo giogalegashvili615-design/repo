@@ -1,8 +1,7 @@
-name: base44-iosify
+name: base44-android-builds
 
 services:
-  # One-shot Android build: compiles the LSPosed module and drops the APK into
-  # iosify-lsposed/apk/ where the web service serves it for download.
+  # One-shot Android build for the iOSify LSPosed module.
   builder:
     image: mingc/android-build-box:latest
     working_dir: /src
@@ -11,32 +10,68 @@ services:
       - GRADLE_USER_HOME=/gradle-home
     volumes:
       - ./iosify-lsposed:/src
+      - ./downloads:/out
       - gradle-home:/gradle-home
       - gradle-dist:/opt/gradle-dist
     command:
       - sh
       - -ec
       - |
-        if [ ! -x /opt/gradle-dist/bin/gradle ]; then
+        if ! /opt/gradle-dist/bin/gradle --version 2>/dev/null | grep -q "Gradle 8.9"; then
           echo "Installing Gradle 8.9 into /opt/gradle-dist ..."
+          rm -rf /opt/gradle-dist/* /tmp/gradle-unpack
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip
-          rm -rf /tmp/gradle-unpack && mkdir -p /tmp/gradle-unpack
+          mkdir -p /tmp/gradle-unpack
           unzip -q /tmp/gradle.zip -d /tmp/gradle-unpack
           cp -a /tmp/gradle-unpack/gradle-8.9/. /opt/gradle-dist/
         fi
         cd /src
         /opt/gradle-dist/bin/gradle --no-daemon assembleDebug
-        cp app/build/outputs/apk/debug/app-debug.apk apk/iosify-launcher-0.1-debug.apk
-        ls -l apk/
+        cp app/build/outputs/apk/debug/app-debug.apk /out/iosify-launcher-0.1-debug.apk
+        ls -l /out/
 
-  # Static download page for the built APK (the project has no app UI of its own).
+  # One-shot Android build for HyperDialer (Kotlin + Compose; its 2026.12 dependency
+  # set needs AGP 9.1 / Gradle 9 and the android-37 platform).
+  hyper-builder:
+    image: mingc/android-build-box:latest
+    working_dir: /src
+    environment:
+      - ANDROID_HOME=/opt/android-sdk
+      - GRADLE_USER_HOME=/gradle-home
+    volumes:
+      - ./HyperDialer:/src
+      - ./downloads:/out
+      - hyper-gradle-home:/gradle-home
+      - hyper-gradle-dist:/opt/gradle-dist
+    command:
+      - sh
+      - -ec
+      - |
+        if ! /opt/gradle-dist/bin/gradle --version 2>/dev/null | grep -q "Gradle 9.9.4"; then
+          echo "Installing Gradle 9.9.4 into /opt/gradle-dist ..."
+          rm -rf /opt/gradle-dist/* /tmp/gradle-unpack
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+          mkdir -p /tmp/gradle-unpack
+          unzip -q /tmp/gradle.zip -d /tmp/gradle-unpack
+          cp -a /tmp/gradle-unpack/gradle-9.9.4/. /opt/gradle-dist/
+        fi
+        if [ ! -d /opt/android-sdk/platforms/android-37.0 ]; then
+          echo "Installing Android platform 37 ..."
+          yes | sdkmanager "platforms;android-37.0" >/dev/null
+        fi
+        cd /src
+        /opt/gradle-dist/bin/gradle --no-daemon assembleDebug
+        cp app/build/outputs/apk/debug/app-debug.apk /out/hyper-dialer-1.0.0-debug.apk
+        ls -l /out/
+
+  # Download page for the built APKs (the projects have no web UI of their own).
   web:
     image: nginx:alpine
     restart: on-failure
     ports:
       - "3000:80"
     volumes:
-      - ./iosify-lsposed/apk:/usr/share/nginx/html:ro
+      - ./downloads:/usr/share/nginx/html:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
       interval: 10s
@@ -47,3 +82,5 @@ services:
 volumes:
   gradle-home:
   gradle-dist:
+  hyper-gradle-home:
+  hyper-gradle-dist:
